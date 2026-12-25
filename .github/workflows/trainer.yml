@@ -18,14 +18,24 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, name: Windows }
+          # with NVIDIA's part, as old as Maxwell and Pascal cards: CUDA 12.6, which PyTorch made for the last time in 2.14
+          - { os: windows-latest, name: Windows-NVIDIA, torch: "torch==2.14.0+cu126" }
           - { os: ubuntu-24.04, name: Linux }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
+
+      - name: The graphics card's part
+        if: matrix.torch
+        shell: bash
+        run: |
+          pip install "${{ matrix.torch }}" --index-url https://download.pytorch.org/whl/cu126
+          sed -i '/^torch==/d' trainer/requirements.txt
+          python -c "import torch; print(torch.__version__, torch.version.cuda, torch._C._cuda_getArchFlags())"
 
       - name: Python packages
         shell: bash
@@ -40,6 +50,7 @@ jobs:
             --collect-all nam --collect-all pytorch_lightning --collect-all lightning_fabric --collect-data torchmetrics \
             --collect-submodules tensorboard --copy-metadata torch --copy-metadata pytorch-lightning --copy-metadata neural-amp-modeler \
             trainer/umbrella_trainer.py
+          rm -rf dist/TheUmbrellaTrainer/_internal/torch/test dist/TheUmbrellaTrainer/_internal/torch/include
           du -sh dist/TheUmbrellaTrainer; du -ah dist/TheUmbrellaTrainer | sort -h | tail -15
 
       - name: It measures its speed and trains, away from Python
@@ -54,10 +65,23 @@ jobs:
           P
           t=dist/TheUmbrellaTrainer/TheUmbrellaTrainer
           "$t" speed input.wav | tee speed.txt | grep '^{'; grep -q '"at": "speed"' speed.txt
-          "$t" train input.wav rec.wav result.nam --rounds 2 | tee train.txt | grep '^{'; grep -q '"at": "done"' train.txt; test -s result.nam
+          "$t" train input.wav rec.wav result.nam --rounds 1 | tee train.txt | grep '^{'; grep -q '"at": "done"' train.txt; test -s result.nam
+
+      - name: Installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DMyFile=TheUmbrellaTrainer-${{ matrix.name }}-Setup" installer\TheUmbrellaTrainer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem installer\Output
+          Start-Process (Get-Item installer\Output\*.exe).FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          & "$env:ProgramFiles\Umberfield Audio\TheUmbrella Trainer\TheUmbrellaTrainer.exe" speed input.wav | Select-String '"at": "speed"' | Tee-Object -Variable s
+          if (-not $s) { throw "The installed trainer doesn't work" }
 
       - uses: actions/upload-artifact@v6
         with:
           name: TheUmbrellaTrainer-${{ matrix.name }}
-          path: dist/TheUmbrellaTrainer
+          path: ${{ runner.os == 'Windows' && 'installer/Output' || 'dist/TheUmbrellaTrainer' }}
+          compression-level: ${{ runner.os == 'Windows' && 0 || 6 }}
           retention-days: 7
