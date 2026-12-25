@@ -1,0 +1,7 @@
+# the trainer's own versions. On Windows PyPI's torch is the processor-only one; on Linux the workflow takes it from PyTorch's own list.
+neural-amp-modeler==0.13.0
+pytorch-lightning==2.6.1
+torch==2.16.0
+soundfile
+scipy
+pyinstaller

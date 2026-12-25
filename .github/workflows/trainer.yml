@@ -1,0 +1,63 @@
+name: Build trainer
+
+# NAM's trainer as a program of its own, for training on this computer without the internet. Apart from build.yml, because it is
+# large and rarely changes.
+on:
+  workflow_dispatch:
+  push:
+    paths: [trainer/**, .github/workflows/trainer.yml]
+
+concurrency:
+  group: trainer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trainer:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: Windows }
+          - { os: ubuntu-24.04, name: Linux }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+
+      - name: Python packages
+        shell: bash
+        run: pip install -r trainer/requirements.txt ${{ runner.os == 'Linux' && '--extra-index-url https://download.pytorch.org/whl/cpu' || '' }}
+
+      - name: Build
+        shell: bash
+        run: |
+          python -c "import torch; print(torch.__version__, torch.backends.cpu.get_cpu_capability())"
+          [ "$RUNNER_OS" != Linux ] || python -c "import torch; assert '+cpu' in torch.__version__" || pip install --force-reinstall --no-deps "torch==2.16.0+cpu" --index-url https://download.pytorch.org/whl/cpu
+          pyinstaller --noconfirm --onedir --console --name TheUmbrellaTrainer --distpath dist \
+            --collect-all nam --collect-all pytorch_lightning --collect-all lightning_fabric --collect-data torchmetrics \
+            --collect-submodules tensorboard --copy-metadata torch --copy-metadata pytorch-lightning --copy-metadata neural-amp-modeler \
+            trainer/umbrella_trainer.py
+          du -sh dist/TheUmbrellaTrainer; du -ah dist/TheUmbrellaTrainer | sort -h | tail -15
+
+      - name: It measures its speed and trains, away from Python
+        shell: bash
+        run: |
+          curl -fsSL -o input.wav "https://drive.usercontent.google.com/download?id=1KbaS4oXXNEuh2aCPLwKrPdf5KFOjda8G&export=download&confirm=t"
+          python - <<'P'
+          import hashlib, numpy as np, soundfile as sf
+          assert hashlib.md5(open("input.wav", "rb").read()).hexdigest() == "36cd1af62985c2fac3e654333e36431e"
+          x = sf.read("input.wav")[0]
+          sf.write("rec.wav", 0.4 * np.concatenate([np.zeros(30), np.tanh(4 * x)])[:len(x)], 48000, subtype="PCM_24")
+          P
+          t=dist/TheUmbrellaTrainer/TheUmbrellaTrainer
+          "$t" speed input.wav | tee speed.txt | grep '^{'; grep -q '"at": "speed"' speed.txt
+          "$t" train input.wav rec.wav result.nam --rounds 2 | tee train.txt | grep '^{'; grep -q '"at": "done"' train.txt; test -s result.nam
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: TheUmbrellaTrainer-${{ matrix.name }}
+          path: dist/TheUmbrellaTrainer
+          retention-days: 7
