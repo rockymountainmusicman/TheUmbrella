@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(TheUmbrella VERSION 0.3.0 LANGUAGES C CXX)
+project(TheUmbrella VERSION 0.3.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,12 +15,12 @@ include(FetchContent)
 # there is one copy of the code. A fix is made there, and comes along here at the next pin.
 FetchContent_Declare(ModularDaw
     GIT_REPOSITORY https://github.com/rockymountainmusicman/ModularDaw.git
-    GIT_TAG f4781b513a315605d2630ee998cab34dc66c5f8f)
+    GIT_TAG f2d112c2c461550384fb43edae6184151b43c3b8)
 # The Workshop (Umberfield's effect rack), built in, so a chain can be made of our own effects. The same pin as Modular DAW's.
 # Move the two pins together: from ModularDaw 5170b0f on, the NAM insert needs The Workshop at 5332f4d or later.
 FetchContent_Declare(TheWorkshop
     GIT_REPOSITORY https://github.com/rockymountainmusicman/theworkshop.git
-    GIT_TAG 0e6e288dadd152537daf07162e700167ab43a040)
+    GIT_TAG 7506a624cd5d43de07ee97b63e06c8ffc6bd8715)
 # NeuralAmpModelerCore, to play NAMs (pinned; only its Eigen submodule is needed)
 FetchContent_Declare(NeuralAmpModelerCore
     GIT_REPOSITORY https://github.com/sdatkinson/NeuralAmpModelerCore.git

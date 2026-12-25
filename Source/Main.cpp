@@ -45,7 +45,7 @@ public:
 
         host = std::make_unique<InsertHost>();
         window = std::make_unique<Window> (*host, devices, io);
-        window->view.audioSettings = [this] { showSettings(); };
+        window->settingsB.onClick = [this] { showSettings(); };
         if (last.isNotEmpty())
             juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "TheUmbrella closed unexpectedly last time",
                 last + "\nThe full report is crash-previous.txt in " + crashlog::folder().getFullPathName() + ".");
@@ -80,25 +80,121 @@ private:
         juce::Component& panel;
     };
 
-    struct Window final : juce::DocumentWindow
+    // One of the three buttons in the upper right corner, as in the other Umberfield standalones: a line, a square (two of
+    // them when it restores) or a cross.
+    struct CornerButton final : juce::Button
+    {
+        CornerButton (const juce::String& name, int kindToDraw) : Button (name), kind (kindToDraw) { setTitle (name); }
+        void paintButton (juce::Graphics& g, bool over, bool down) override
+        {
+            const auto area = getLocalBounds().toFloat();
+            const juce::Colour cream { kCream };
+            const bool close = kind == juce::DocumentWindow::closeButton;
+            if (over || down) { g.setColour (close ? juce::Colour (0xffa3271f) : cream.withAlpha (down ? 0.32f : 0.2f)); g.fillRect (area); }
+            const auto box = area.withSizeKeepingCentre (10, 10);
+            g.setColour (cream);
+            if (close) { g.drawLine ({ box.getTopLeft(), box.getBottomRight() }, 1.5f); g.drawLine ({ box.getTopRight(), box.getBottomLeft() }, 1.5f); }
+            else if (kind == juce::DocumentWindow::minimiseButton) g.fillRect (box.withSizeKeepingCentre (10, 1.5f));
+            else if (! getToggleState()) g.drawRect (box, 1.5f);
+            else
+            {
+                g.drawRect (box.withTrimmedTop (2.5f).withTrimmedRight (2.5f), 1.5f);
+                g.fillRect (box.getX() + 2.5f, box.getY(), 7.5f, 1.5f); g.fillRect (box.getRight() - 1.5f, box.getY(), 1.5f, 7.5f);
+            }
+        }
+        int kind;
+    };
+    static constexpr juce::uint32 kCream = 0xfff3e6c8;
+
+    // the title bar; the panel keeps its own look
+    struct BarLook final : juce::LookAndFeel_V4
+    {
+        BarLook()
+        {
+            auto scheme = getCurrentColourScheme();
+            scheme.setUIColour (ColourScheme::widgetBackground, juce::Colour (0xff2b211a));
+            scheme.setUIColour (ColourScheme::defaultText, juce::Colour (kCream));
+            setColourScheme (scheme);
+            setColour (juce::TextButton::buttonColourId, juce::Colour (0xff4a3a2d));
+            setColour (juce::TextButton::textColourOffId, juce::Colour (kCream));
+            setColour (juce::ComboBox::outlineColourId, juce::Colour (kCream).withAlpha (0.45f));   // round a button
+        }
+        juce::Button* createDocumentWindowButton (int kind) override
+        {
+            return new CornerButton (kind == juce::DocumentWindow::closeButton ? "Close" : kind == juce::DocumentWindow::minimiseButton ? "Minimize" : "Maximize", kind);
+        }
+        void positionDocumentWindowButtons (juce::DocumentWindow&, int x, int y, int w, int h, juce::Button* minimise, juce::Button* maximise, juce::Button* close, bool) override
+        {
+            const int width = juce::roundToInt ((float) h * 1.5f); int right = x + w;
+            for (auto* b : { close, maximise, minimise }) if (b != nullptr) { right -= width; b->setBounds (right, y, width, h); }
+        }
+    };
+
+    // the screen without the taskbar
+    static juce::Rectangle<int> screenOf (juce::Rectangle<int> bounds)
+    {
+        const auto& all = juce::Desktop::getInstance().getDisplays();
+        if (auto* d = all.getDisplayForRect (bounds)) return d->userArea;
+        return {};
+    }
+    // an edge that is dragged stops at the edge of the screen
+    struct Edges final : juce::ComponentBoundsConstrainer
+    {
+        void checkBounds (juce::Rectangle<int>& b, const juce::Rectangle<int>& old, const juce::Rectangle<int>& limits, bool top, bool left, bool bottom, bool right) override
+        {
+            ComponentBoundsConstrainer::checkBounds (b, old, limits, top, left, bottom, right);
+            const auto a = screenOf (old);
+            if (a.isEmpty()) return;
+            if (right && b.getRight() > a.getRight()) b.setRight (std::max (old.getRight(), a.getRight()));
+            if (bottom && b.getBottom() > a.getBottom()) b.setBottom (std::max (old.getBottom(), a.getBottom()));
+            if (left && b.getX() < a.getX()) b.setLeft (std::min (old.getX(), a.getX()));
+            if (top && b.getY() < a.getY()) b.setTop (std::min (old.getY(), a.getY()));
+        }
+    };
+    struct WindowParts { Edges edges; BarLook barLook; };   // a base, so that these outlive the window that points to them
+
+    struct Window final : private WindowParts, juce::DocumentWindow
     {
         Window (InsertHost& h, juce::AudioDeviceManager& d, umbrella::DevicePass& p)
             : DocumentWindow (edition::title(), umbrella::look::paper, allButtons), view (h, d, p), stage (view)
         {
-            setUsingNativeTitleBar (true);
+            setUsingNativeTitleBar (false);   // it is drawn here, so that Audio settings can sit in it
+            setLookAndFeel (&barLook);
+            setTitleBarHeight (30);
+            stage.setLookAndFeel (&juce::LookAndFeel::getDefaultLookAndFeel());
+            settingsB.setTooltip ("Your interface, its inputs and outputs, and the buffer size");
+            Component::addAndMakeVisible (settingsB);
             setContentNonOwned (&stage, true);
             setResizable (true, false);
-            // never larger than the screen it is on, so its corner stays within reach
-            const auto* s = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
-            const auto most = s != nullptr ? s->userArea : juce::Rectangle<int> (umbrella::look::kWidth, umbrella::look::kHeight);
-            setResizeLimits (umbrella::look::kWidth / 2, umbrella::look::kHeight / 2, std::max (umbrella::look::kWidth, most.getWidth()), std::max (umbrella::look::kHeight, most.getHeight()));
+            edges.setMinimumSize (umbrella::look::kWidth / 2, umbrella::look::kHeight / 2);
+            edges.setMinimumOnscreenAmounts (0xffffff, 48, 24, 48);   // the title bar stays within reach
+            setConstrainer (&edges);
             centreWithSize (getWidth(), getHeight());
             setVisible (true);
-            darkTitleBar (*this);
         }
+        ~Window() override { setLookAndFeel (nullptr); setConstrainer (nullptr); }
         void closeButtonPressed() override { juce::JUCEApplication::getInstance()->systemRequestedQuit(); }
+        void maximiseButtonPressed() override
+        {
+           #if JUCE_MAC   // fill the desktop below the menu bar, rather than moving to a full-screen space of its own
+            if (! zoomed) { before = getBounds(); zoomed = true; setBounds (screenOf (before)); }
+            else          { zoomed = false; setBounds (before); }
+           #else
+            DocumentWindow::maximiseButtonPressed();
+           #endif
+        }
+        void resized() override
+        {
+            DocumentWindow::resized();
+            const auto bar = getTitleBarArea();
+            settingsB.setBounds (bar.getX() + 6, bar.getY() + 4, 112, bar.getHeight() - 8);
+            if (auto* b = getMaximiseButton()) { const bool big = zoomed || isFullScreen(); b->setToggleState (big, juce::dontSendNotification); b->setTitle (big ? "Restore" : "Maximize"); }
+        }
+        juce::TextButton settingsB { "Audio settings" };
         umbrella::View view;
         Stage stage;
+        bool zoomed = false;
+        juce::Rectangle<int> before;
     };
 
     // the size it opens at: on a small screen everything is drawn a little smaller, so its bottom line stays in view

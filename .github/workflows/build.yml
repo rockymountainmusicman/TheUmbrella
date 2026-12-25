@@ -85,6 +85,9 @@ jobs:
           "Window: $($app.MainWindowTitle)"
           $app.CloseMainWindow() | Out-Null
           if (-not $app.WaitForExit(20000)) { throw "TheUmbrella did not close" }
+          # maximize, restore, and drag the corner and edges past the screen
+          & "$PWD\tests\window-test.ps1" "$dir\TheUmbrella.exe" "$PWD\window-pictures"
+          if ($LASTEXITCODE -ne 0) { Write-Host "::warning::$LASTEXITCODE window checks failed" }
           $u = Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
           Start-Sleep 5
           if (Test-Path "$dir\TheUmbrella.exe") { throw "The uninstaller left the program behind" }
@@ -93,7 +96,9 @@ jobs:
         if: always() && runner.os == 'Windows'
         with:
           name: Windows-picture
-          path: windows.png
+          path: |
+            windows.png
+            window-pictures
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v6
