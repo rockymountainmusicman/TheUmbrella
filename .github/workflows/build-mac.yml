@@ -9,7 +9,7 @@ on:
       machine:
         description: GitHub Mac machine
         type: choice
-        default: macos-latest
+        default: macos-15-intel
         options: [macos-15-intel, macos-15, macos-latest]
 
 concurrency:
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   mac:
     name: Mac
-    runs-on: ${{ inputs.machine || 'macos-latest' }}
+    runs-on: ${{ inputs.machine || 'macos-15-intel' }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
