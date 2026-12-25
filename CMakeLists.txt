@@ -1,12 +1,14 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(TheUmbrella VERSION 0.4.0 LANGUAGES C CXX)
+project(TheUmbrella VERSION 0.5.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Windows: the C++ runtime built into the program, so it runs on any PC without installing Microsoft's runtime first
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)   # the same objects go into the program and the plugin
 
 enable_testing()
 include(FetchContent)
@@ -15,7 +17,7 @@ include(FetchContent)
 # there is one copy of the code. A fix is made there, and comes along here at the next pin.
 FetchContent_Declare(ModularDaw
     GIT_REPOSITORY https://github.com/rockymountainmusicman/ModularDaw.git
-    GIT_TAG 78dabbaff4bb5899dd2aa223323df4d3034264f0)
+    GIT_TAG 7287f83ab9b1b23d7e239d6fd016e53edb7f2d78)
 # The Workshop (Umberfield's effect rack), built in, so a chain can be made of our own effects. The same pin as Modular DAW's.
 # Move the two pins together: from ModularDaw 5170b0f on, the NAM insert needs The Workshop at 5332f4d or later.
 FetchContent_Declare(TheWorkshop
@@ -90,6 +92,46 @@ target_compile_definitions(TheUmbrella PRIVATE
     JUCE_APPLICATION_VERSION_STRING="${PROJECT_VERSION}")
 target_link_libraries(TheUmbrella PRIVATE ${UMBRELLA_MODULES}
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+
+# the same panel as a plugin: VST3, and an Audio Unit on the Mac
+juce_add_plugin(TheUmbrellaPlugin
+    PRODUCT_NAME "TheUmbrella"
+    COMPANY_NAME "Umberfield Audio"
+    BUNDLE_ID com.ufxaudio.theumbrella.plugin
+    PLUGIN_MANUFACTURER_CODE uFx1
+    PLUGIN_CODE Umbr
+    FORMATS VST3 AU
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    VST3_CATEGORIES Fx Analyzer
+    VERSION ${PROJECT_VERSION}
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/icon.png"
+    ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/icon-small.png")
+target_sources(TheUmbrellaPlugin PRIVATE Source/Plugin.cpp)
+target_include_directories(TheUmbrellaPlugin PRIVATE "${DAW}/Source" "${theworkshop_SOURCE_DIR}/Source/effects")
+workshop_add_chain(TheUmbrellaPlugin)
+target_compile_definitions(TheUmbrellaPlugin PUBLIC
+    MDAW_EDITION=7
+    MDAW_PLUGIN=1
+    MDAW_VERSION="${PROJECT_VERSION}"
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_DISPLAY_SPLASH_SCREEN=0
+    JUCE_PLUGINHOST_VST3=1
+    JUCE_VST3_CAN_REPLACE_VST2=0)
+target_link_libraries(TheUmbrellaPlugin PRIVATE ${UMBRELLA_MODULES}
+    PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+
+# the plugin in a pretend DAW: a loop through another channel, two copies on threads of their own, and a song that jumps
+juce_add_console_app(PluginTest PRODUCT_NAME "PluginTest")
+target_sources(PluginTest PRIVATE tests/PluginTest.cpp Source/Plugin.cpp)
+target_include_directories(PluginTest PRIVATE Source "${DAW}/Source" "${theworkshop_SOURCE_DIR}/Source/effects")
+target_compile_definitions(PluginTest PRIVATE MDAW_EDITION=7 MDAW_PLUGIN=1 THEUMBRELLA_TEST=1 MDAW_VERSION="${PROJECT_VERSION}" MDAW_NO_WORKSHOP=1
+    JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_PLUGINHOST_VST3=1)
+target_link_libraries(PluginTest PRIVATE ${UMBRELLA_MODULES} PUBLIC juce::juce_recommended_config_flags)
+add_test(NAME PluginTest COMMAND PluginTest)
 
 # TheUmbrella's own checks, from Modular DAW: the recording checks, X-ray, IRs, test guitar, plugin chain and saved captures
 juce_add_console_app(UmbrellaTest PRODUCT_NAME "UmbrellaTest")

@@ -35,6 +35,7 @@ jobs:
 
       - name: Mac installer
         run: |
+          cp -R build/TheUmbrellaPlugin_artefacts/Release/VST3 build/TheUmbrellaPlugin_artefacts/Release/AU build/TheUmbrella_artefacts/Release/
           version=$(sed -nE 's/^project\(TheUmbrella VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
           bash installer/mac/make-pkg.sh build/TheUmbrella_artefacts/Release TheUmbrella "TheUmbrella" "$version"
 

@@ -4,6 +4,10 @@ Captures amps, pedals, cabinets, rooms and plugin chains, as NAMs (Neural Amp Mo
 
 * **Outboard or plugins:** out of your interface, through real gear and back in, or through a chain of VST3 plugins, NAMs,
   IRs and our own effects (The Workshop is built in).
+* **Inside your DAW:** the VST3 (and Audio Unit on the Mac) uses the DAW's own channels. One copy makes a loop: its track's
+  output goes to the amp's channel, or out of your audio card to real gear, and comes back into its track's input, with
+  input monitoring on. Where a DAW refuses a loop, a second copy in front of the amp sends the signal.
+* **48 kHz:** it warns you before a NAM capture at any other rate, and can switch your interface.
 * **From any DAW:** save the signal as a file, play it through a rig in Pro Tools, Cubase, Logic or any other program, and
   bring the recordings back in (WAV, AIFF or FLAC).
 * **Up to four mics at once,** lined up in time and polarity by themselves, with a nudge and a flip by hand.
@@ -37,7 +41,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 The panel and the capture code are Modular DAW's own (`Source/app/Umbrella*.h` in the ModularDaw repository, pinned in
 `CMakeLists.txt`), so both programs always have the same TheUmbrella. This repository holds the program around them:
-`Source/Main.cpp`, the icon and the installers.
+`Source/Main.cpp`, the plugin around them (`Source/Plugin.cpp`), the icon and the installers.
 
 Neural Amp Modeler is by Steven Atkinson. This is an independent program, not affiliated with it. The fonts, Limelight and
 Zilla Slab, are under the SIL Open Font License.

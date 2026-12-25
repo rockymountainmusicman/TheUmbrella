@@ -41,6 +41,19 @@ jobs:
       - name: Tests
         run: ctest --test-dir build -C Release --output-on-failure
 
+      - name: The plugin goes into the installer with the program
+        shell: bash
+        run: cp -R build/TheUmbrellaPlugin_artefacts/Release/VST3 build/TheUmbrella_artefacts/Release/
+
+      - name: The plugin loads and passes pluginval
+        shell: bash
+        run: |
+          curl -fsSL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_${{ matrix.name }}.zip"
+          mkdir -p pv && cd pv && (unzip -q ../pluginval.zip || 7z x -y ../pluginval.zip)
+          plugin="$PWD/../build/TheUmbrella_artefacts/Release/VST3/TheUmbrella.vst3"
+          if [ "$RUNNER_OS" = Linux ]; then chmod +x pluginval; xvfb-run -a ./pluginval --strictness-level 5 --validate-in-process --validate "$plugin"
+          else ./pluginval.exe --strictness-level 5 --validate-in-process --validate "$(cygpath -w "$plugin")"; fi
+
       - name: Linux package
         if: runner.os == 'Linux'
         run: bash installer/linux/make-tar.sh build/TheUmbrella_artefacts/Release TheUmbrella
@@ -51,6 +64,7 @@ jobs:
           tar -xzf dist/TheUmbrella-Linux.tar.gz -C /tmp
           bash /tmp/TheUmbrella/install.sh --no-desktop
           xvfb-run -a -s "-screen 0 1920x1080x24" timeout 15 "$HOME/.local/share/Umberfield Audio/TheUmbrella/TheUmbrella" && code=0 || code=$?
+          [ -f "$HOME/.vst3/Umberfield Audio/TheUmbrella.vst3/Contents/x86_64-linux/TheUmbrella.so" ] || { echo "The plugin isn't installed"; exit 1; }
           [ "$code" = 124 ] || { echo "TheUmbrella closed by itself (code $code)"; exit 1; }
 
       - name: Installer (Windows)
@@ -72,6 +86,8 @@ jobs:
           $p = Start-Process installer\Output\TheUmbrella-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "The installer ended with $($p.ExitCode)" }
           $dir = "$env:ProgramFiles\Umberfield Audio\TheUmbrella"
+          $vst3 = "$env:CommonProgramFiles\VST3\Umberfield Audio\TheUmbrella.vst3"
+          if (-not (Test-Path "$vst3\Contents\x86_64-win\TheUmbrella.vst3")) { throw "The plugin isn't installed" }
           $app = Start-Process "$dir\TheUmbrella.exe" -PassThru
           Start-Sleep 20
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -91,6 +107,7 @@ jobs:
           $u = Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
           Start-Sleep 5
           if (Test-Path "$dir\TheUmbrella.exe") { throw "The uninstaller left the program behind" }
+          if (Test-Path $vst3) { throw "The uninstaller left the plugin behind" }
           exit 0   # otherwise the number of failed window checks, which are only a warning, ends the step
 
       - uses: actions/upload-artifact@v6

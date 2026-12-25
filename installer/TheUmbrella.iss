@@ -1,5 +1,5 @@
 ; TheUmbrella by Umberfield Audio: the Windows installer (Inno Setup 6). The GitHub build makes TheUmbrella-Setup.exe from
-; this file; by hand, after a Release build:
+; this file; by hand, after a Release build, with the plugin's VST3 folder copied into Dist:
 ;   iscc /DMyVersion=0.1.0 /DDist=..\build\TheUmbrella_artefacts\Release installer\TheUmbrella.iss
 
 #ifndef MyVersion
@@ -41,6 +41,7 @@ Name: "desktopicon"; Description: "Put a {#MyApp} shortcut on the desktop"; Grou
 
 [Files]
 Source: "{#Dist}\{#MyExe}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Dist}\VST3\{#MyApp}.vst3\*"; DestDir: "{commoncf64}\VST3\Umberfield Audio\{#MyApp}.vst3"; Flags: recursesubdirs createallsubdirs ignoreversion
 ; one uninstaller for all Umberfield Audio products: the newest version stays, and it goes with the last product
 Source: "uninstaller\windows\Output\Umberfield Uninstaller.exe"; DestDir: "{commonpf64}\Umberfield Audio"; Flags: sharedfile uninsnosharedfileprompt
 
