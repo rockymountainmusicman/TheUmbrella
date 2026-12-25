@@ -15,7 +15,7 @@ include(FetchContent)
 # there is one copy of the code. A fix is made there, and comes along here at the next pin.
 FetchContent_Declare(ModularDaw
     GIT_REPOSITORY https://github.com/rockymountainmusicman/ModularDaw.git
-    GIT_TAG e09d5162b0d899abdce8835b6fb4bf27c675004c)
+    GIT_TAG e33d200d71aeb340d437647a1553ceb8037e0b09)
 # The Workshop (Umberfield's effect rack), built in, so a chain can be made of our own effects. The same pin as Modular DAW's.
 FetchContent_Declare(TheWorkshop
     GIT_REPOSITORY https://github.com/rockymountainmusicman/theworkshop.git
