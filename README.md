@@ -13,6 +13,8 @@ Captures amps, pedals, cabinets, rooms and plugin chains, as NAMs (Neural Amp Mo
   between the mics as you like.
 * **Trim overlap:** where lined-up mics say the same thing they pile up. It finds those frequencies and brings them down in
   the blend, with a switch to compare by ear.
+* **Edit** a capture before you train it: a four-band EQ with low and high cuts, a compressor and a normalizer. The edit is
+  a new capture, and the original stays as it is.
 * **NAMs** are trained on Google's free computers with the notebook that is saved beside each capture. **Cabinet and reverb
   IRs** need no training: 48 kHz, 24-bit, mono.
 * **Listen** with a test guitar in twelve pickup settings, or a dry recording of your own.
