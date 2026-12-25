@@ -67,23 +67,41 @@ public:
 private:
     static constexpr int kChannels = 32;   // the most inputs and outputs it uses
 
+    // the panel as large as the window allows, in the middle of it, always in its own proportions
+    struct Stage final : juce::Component
+    {
+        explicit Stage (juce::Component& c) : panel (c) { setOpaque (true); addAndMakeVisible (panel); setSize (panel.getWidth(), panel.getHeight()); }
+        void paint (juce::Graphics& g) override { g.fillAll (umbrella::look::paper); }
+        void resized() override
+        {
+            const float w = (float) panel.getWidth(), h = (float) panel.getHeight(), s = std::min ((float) getWidth() / w, (float) getHeight() / h);
+            if (s > 0) panel.setTransform (juce::AffineTransform::scale (s).translated (((float) getWidth() - w * s) / 2, ((float) getHeight() - h * s) / 2));
+        }
+        juce::Component& panel;
+    };
+
     struct Window final : juce::DocumentWindow
     {
         Window (InsertHost& h, juce::AudioDeviceManager& d, umbrella::DevicePass& p)
-            : DocumentWindow (edition::title(), umbrella::look::paper, closeButton | minimiseButton), view (h, d, p)
+            : DocumentWindow (edition::title(), umbrella::look::paper, allButtons), view (h, d, p), stage (view)
         {
             setUsingNativeTitleBar (true);
-            setContentNonOwned (&view, true);
-            setResizable (false, false);
+            setContentNonOwned (&stage, true);
+            setResizable (true, false);
+            // never larger than the screen it is on, so its corner stays within reach
+            const auto* s = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
+            const auto most = s != nullptr ? s->userArea : juce::Rectangle<int> (umbrella::look::kWidth, umbrella::look::kHeight);
+            setResizeLimits (umbrella::look::kWidth / 2, umbrella::look::kHeight / 2, std::max (umbrella::look::kWidth, most.getWidth()), std::max (umbrella::look::kHeight, most.getHeight()));
             centreWithSize (getWidth(), getHeight());
             setVisible (true);
             darkTitleBar (*this);
         }
         void closeButtonPressed() override { juce::JUCEApplication::getInstance()->systemRequestedQuit(); }
         umbrella::View view;
+        Stage stage;
     };
 
-    // the panel has one size: on a small screen everything is drawn a little smaller, so its bottom line stays in view
+    // the size it opens at: on a small screen everything is drawn a little smaller, so its bottom line stays in view
     static void fitScreen()
     {
         if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())

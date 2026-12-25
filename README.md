@@ -5,7 +5,10 @@ Captures amps, pedals, cabinets, rooms and plugin chains, as NAMs (Neural Amp Mo
 * **Outboard or plugins:** out of your interface, through real gear and back in, or through a chain of VST3 plugins, NAMs,
   IRs and our own effects (The Workshop is built in).
 * **Up to four mics at once,** lined up in time and polarity by themselves, with a nudge and a flip by hand.
-* **X-ray:** every mic or capture in its own color, showing what they share and what each one adds. Up to six layers.
+* **X-ray:** every mic or capture in its own color, showing what they share and what each one adds. Up to eight layers.
+* **Ring of eight:** the same mic at eight spots around an amp, all at once or one mic moved from spot to spot. Saved as a
+  left and a right capture that belong together, or as one in mono. **Depth** puts back as much of the real distance
+  between the mics as you like.
 * **NAMs** are trained on Google's free computers with the notebook that is saved beside each capture. **Cabinet and reverb
   IRs** need no training: 48 kHz, 24-bit, mono.
 * **Listen** with a test guitar in twelve pickup settings, or a dry recording of your own.
