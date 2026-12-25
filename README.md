@@ -1,0 +1,34 @@
+# TheUmbrella by Umberfield Audio
+
+Captures amps, pedals, cabinets, rooms and plugin chains, as NAMs (Neural Amp Modeler) and impulse responses.
+
+* **Outboard or plugins:** out of your interface, through real gear and back in, or through a chain of VST3 plugins, NAMs,
+  IRs and our own effects (The Workshop is built in).
+* **Up to four mics at once,** lined up in time and polarity by themselves, with a nudge and a flip by hand.
+* **X-ray:** every mic or capture in its own color, showing what they share and what each one adds. Up to six layers.
+* **NAMs** are trained on Google's free computers with the notebook that is saved beside each capture. **Cabinet and reverb
+  IRs** need no training: 48 kHz, 24-bit, mono.
+* **Listen** with a test guitar in twelve pickup settings, or a dry recording of your own.
+
+Captures, IRs and templates are saved in Documents, TheUmbrella. The first NAM capture needs NAM's test signal, a 27 MB
+download. Capture only plugins whose license allows it.
+
+## Installers
+
+Every push builds them: open the newest run under **Actions** and take `TheUmbrella-Windows`, `TheUmbrella-Linux` or
+`TheUmbrella-Mac`. They aren't signed yet, so Windows and macOS warn about an unknown maker.
+
+## Build
+
+```
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel 4
+ctest --test-dir build -C Release --output-on-failure
+```
+
+The panel and the capture code are Modular DAW's own (`Source/app/Umbrella*.h` in the ModularDaw repository, pinned in
+`CMakeLists.txt`), so both programs always have the same TheUmbrella. This repository holds the program around them:
+`Source/Main.cpp`, the icon and the installers.
+
+Neural Amp Modeler is by Steven Atkinson. This is an independent program, not affiliated with it. The fonts, Limelight and
+Zilla Slab, are under the SIL Open Font License.

@@ -1,0 +1,109 @@
+name: Build
+
+# Windows and Linux. The Mac has its own workflow (build-mac.yml), so a shortage of GitHub's Mac machines cannot hold this up.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: Windows }
+          - { os: ubuntu-24.04, name: Linux }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Linux deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libasound2-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev \
+            libxrandr-dev libxrender-dev libgl1-mesa-dev
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Linux package
+        if: runner.os == 'Linux'
+        run: bash installer/linux/make-tar.sh build/TheUmbrella_artefacts/Release TheUmbrella
+
+      - name: The Linux package installs and the program starts
+        if: runner.os == 'Linux'
+        run: |
+          tar -xzf dist/TheUmbrella-Linux.tar.gz -C /tmp
+          bash /tmp/TheUmbrella/install.sh --no-desktop
+          xvfb-run -a -s "-screen 0 1920x1080x24" timeout 15 "$HOME/.local/share/Umberfield Audio/TheUmbrella/TheUmbrella" && code=0 || code=$?
+          [ "$code" = 124 ] || { echo "TheUmbrella closed by itself (code $code)"; exit 1; }
+
+      - name: Installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc installer\uninstaller\windows\UmberfieldUninstaller.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = (Select-String -Path CMakeLists.txt -Pattern '^project\(TheUmbrella VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+          & $iscc "/DMyVersion=$version" installer\TheUmbrella.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: The installer installs, the program starts, and it uninstalls (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process installer\Output\TheUmbrella-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "The installer ended with $($p.ExitCode)" }
+          $dir = "$env:ProgramFiles\Umberfield Audio\TheUmbrella"
+          $app = Start-Process "$dir\TheUmbrella.exe" -PassThru
+          Start-Sleep 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $pic = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($pic).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $pic.Save("$PWD\windows.png")
+          $app.Refresh()
+          if ($app.HasExited) { throw "TheUmbrella closed by itself ($($app.ExitCode))" }
+          if (-not $app.MainWindowTitle) { throw "TheUmbrella has no window" }
+          "Window: $($app.MainWindowTitle)"
+          $app.CloseMainWindow() | Out-Null
+          if (-not $app.WaitForExit(20000)) { throw "TheUmbrella did not close" }
+          $u = Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          Start-Sleep 5
+          if (Test-Path "$dir\TheUmbrella.exe") { throw "The uninstaller left the program behind" }
+
+      - uses: actions/upload-artifact@v6
+        if: always() && runner.os == 'Windows'
+        with:
+          name: Windows-picture
+          path: windows.png
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v6
+        if: runner.os == 'Windows'
+        with:
+          name: TheUmbrella-Windows
+          path: installer/Output/TheUmbrella-Setup.exe
+
+      - uses: actions/upload-artifact@v6
+        if: runner.os == 'Linux'
+        with:
+          name: TheUmbrella-Linux
+          path: dist/TheUmbrella-Linux.tar.gz
