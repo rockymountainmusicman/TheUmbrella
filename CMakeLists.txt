@@ -17,6 +17,7 @@ FetchContent_Declare(ModularDaw
     GIT_REPOSITORY https://github.com/rockymountainmusicman/ModularDaw.git
     GIT_TAG e33d200d71aeb340d437647a1553ceb8037e0b09)
 # The Workshop (Umberfield's effect rack), built in, so a chain can be made of our own effects. The same pin as Modular DAW's.
+# Move the two pins together: from ModularDaw 5170b0f on, the NAM insert needs The Workshop at 5332f4d or later.
 FetchContent_Declare(TheWorkshop
     GIT_REPOSITORY https://github.com/rockymountainmusicman/theworkshop.git
     GIT_TAG af58161b1ba259ce9f051c46cc3e3ee1671fc9c9)
