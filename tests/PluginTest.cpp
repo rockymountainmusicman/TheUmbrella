@@ -97,6 +97,7 @@ struct Daw final : juce::Thread
                 Passed p;
                 { const juce::ScopedLock l (lock); if (queue.empty()) { const juce::ScopedUnlock u (lock); sleep (0); continue; } p = std::move (queue.front()); queue.pop_front(); }
                 here.playing = p.playing; here.at = p.at + (jump ? 96000 : 0);
+                if (const float l = p.sound.getMagnitude (0, kBlock); l > arrived) arrived = l;
                 panelled.processBlock (p.sound, none);
                 if (const float l = p.sound.getMagnitude (0, kBlock); l > loudest) loudest = l;
                 if (slow) sleep (3);
@@ -123,7 +124,7 @@ struct Daw final : juce::Thread
     juce::CriticalSection lock; std::deque<Passed> queue;
     std::vector<float> line = std::vector<float> (40, 0.0f); size_t w = 0; float low = 0;
     std::atomic<bool> playing { false }, asleep { false }, jump { false }, slow { false }, tap { false };
-    std::atomic<float> drive { 1.0f }, loudest { 0.0f };
+    std::atomic<float> drive { 1.0f }, loudest { 0.0f }, arrived { 0.0f };   // what leaves the track, and what the front one brought to it
 };
 
 static juce::TextButton* button (juce::Component& v, const juce::String& text)
@@ -276,8 +277,8 @@ static void routing()
         const double off = unlike (rate < 48000 ? loop441 : loop, y);
         check (off < 1e-3, "and it is the loop's IR: " + juce::String (off, 6));
         if (! playing) continue;
-        d.loudest = 0; d.slow = true; press (v, "Check");
-        for (int i = 0; i < 400 && d.loudest.load() == 0.0f; ++i) runFor (50);   // in the middle: once it can be heard, however slow the computer
+        d.arrived = 0; d.slow = true; press (v, "Check");
+        for (int i = 0; i < 400 && d.arrived.load() < 0.01f; ++i) runFor (50);   // in the middle: once it can be heard, however slow the computer
         d.jump = true; d.slow = false;
         check (waitFor (v, "Check", 20), "a song that jumps in the middle spoils the take, and it says so");
         picture (v, "3 jumped");
