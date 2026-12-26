@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(TheUmbrella VERSION 0.6.0 LANGUAGES C CXX)
+project(TheUmbrella VERSION 0.7.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,7 +17,7 @@ include(FetchContent)
 # there is one copy of the code. A fix is made there, and comes along here at the next pin.
 FetchContent_Declare(ModularDaw
     GIT_REPOSITORY https://github.com/rockymountainmusicman/ModularDaw.git
-    GIT_TAG ef15048058422df01ce99e5f37284641cc8ec755)
+    GIT_TAG 291e357e82897692c1b5ecef87312d2b1c74ca79)
 # The Workshop (Umberfield's effect rack), built in, so a chain can be made of our own effects. The same pin as Modular DAW's.
 # Move the two pins together: from ModularDaw 5170b0f on, the NAM insert needs The Workshop at 5332f4d or later.
 FetchContent_Declare(TheWorkshop

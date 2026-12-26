@@ -1,0 +1,26 @@
+name: Release TheUmbrella
+
+# Puts TheUmbrella's installers from a finished "Build" run on a release's page, in place of the ones there. No sign-in is needed there.
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: "The Build run's number", required: true }
+      tag: { description: "The release's tag", required: true, default: trainer-0.1.0 }
+
+permissions: { contents: write, actions: read }
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ inputs.run }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - run: |
+          gh run download "$RUN" -n TheUmbrella-Windows -n TheUmbrella-Linux -D files
+          find files -type f -print0 | xargs -0 gh release upload "$TAG" --clobber
+          gh release edit "$TAG" --title "TheUmbrella and its Trainer"
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
