@@ -20,7 +20,7 @@ public:
     const juce::String getName() const override { return "TheUmbrella"; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    double getTailLengthSeconds() const override { return std::numeric_limits<double>::infinity(); }   // or a DAW puts the copy that sends to sleep, since nothing goes into it
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram (int) override {}

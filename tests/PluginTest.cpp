@@ -20,11 +20,11 @@ struct Song final : juce::AudioPlayHead
 };
 
 // Two tracks. One copy: track 1 (TheUmbrella) > bus > track 2 (an amp) > bus > track 1's input, a block later, as DAWs that allow it do.
-// Two copies: the first in front of the amp, the second after it, each run by its own thread and the first one's ahead by a changing number of blocks.
+// Two copies on one track, the amp between them, or on two tracks: the first in front of the amp, the second after it, each run by its own thread and the first one's ahead by a changing number of blocks.
 struct Daw final : juce::Thread
 {
     static constexpr int kBlock = 256;
-    Daw (double sampleRate, bool twoCopies, int channels = 2) : Thread ("daw"), rate (sampleRate), two (twoCopies)
+    Daw (double sampleRate, bool twoCopies, int channels = 2, bool oneTrack = false) : Thread ("daw"), rate (sampleRate), two (twoCopies), together (oneTrack)
     {
         for (auto* p : two ? std::vector<TheUmbrellaPlugin*> { &panelled, front.get() } : std::vector<TheUmbrellaPlugin*> { &panelled })
         {
@@ -56,6 +56,18 @@ struct Daw final : juce::Thread
         const int ch = panelled.getTotalNumInputChannels();
         juce::MidiBuffer none; juce::AudioBuffer<float> bus (ch, kBlock); bus.clear();
         juce::int64 song = 48000;
+        if (two && together)
+        {
+            for (int k = 0; ! threadShouldExit(); ++k)
+            {
+                here.playing = there.playing = playing; if (playing) { here.at = there.at = song; song += kBlock; }
+                bus.clear();
+                front->processBlock (bus, none); amp (bus); panelled.processBlock (bus, none);
+                if (const float l = bus.getMagnitude (0, kBlock); l > loudest) loudest = l;
+                if (k % 40 == 0) sleep (1);
+            }
+            return;
+        }
         if (two)   // the front track, as far ahead as this one lets it be
         {
             struct Front final : juce::Thread
@@ -104,7 +116,7 @@ struct Daw final : juce::Thread
     }
 
     struct Passed { juce::AudioBuffer<float> sound; juce::int64 at = 0; bool playing = false; };
-    double rate; bool two, ok = true;
+    double rate; bool two, together, ok = true;
     TheUmbrellaPlugin panelled;
     std::unique_ptr<TheUmbrellaPlugin> front { two ? std::make_unique<TheUmbrellaPlugin>() : nullptr };
     Song here, there;
@@ -237,6 +249,18 @@ static void routing()
         auto& v = d.panelled.panel();
         v.setMake (View::Make::cabinet);
         loop441 = captured (d, v, "One copy in a loop, 44100 Hz, mono");
+    }
+    for (bool playing : { false, true })   // neither needs a bus, and the first copy's window is never opened
+    {
+        Daw d (48000, true, 2, true);
+        d.playing = playing;
+        auto editor = window (d.panelled);
+        auto& v = d.panelled.panel();
+        v.setMake (View::Make::cabinet);
+        runFor (300);
+        const auto y = captured (d, v, juce::String ("Two copies on one track, song ") + (playing ? "playing" : "stopped"));
+        check (sender (v)->getText() == "TheUmbrella on My amp" && unlike (loop, y) < 1e-3, "and it is the loop's IR: " + juce::String (unlike (loop, y), 6));
+        d.loudest = 0; runFor (300); check (d.loudest.load() == 0.0f, "and the track is silent again");
     }
     for (double rate : { 48000.0, 44100.0 }) for (bool playing : { false, true })
     {
