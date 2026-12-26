@@ -19,8 +19,10 @@ Captures amps, pedals, cabinets, rooms and plugin chains, as NAMs (Neural Amp Mo
   the blend, with a switch to compare by ear.
 * **Edit** a capture before you train it: a four-band EQ with low and high cuts, a compressor and a normalizer. The edit is
   a new capture, and the original stays as it is.
-* **NAMs** are trained on Google's free computers with the notebook that is saved beside each capture. **Cabinet and reverb
-  IRs** need no training: 48 kHz, 24-bit, mono.
+* **NAMs** are trained on your own computer with TheUmbrella Trainer, without the internet, or on Google's free computers with
+  the notebook that is saved beside each capture. It times the training first and tells you how long each length takes. A
+  capture's folder can be copied to a faster computer and opened there. **Cabinet and reverb IRs** need no training: 48 kHz,
+  24-bit, mono.
 * **Listen** with a test guitar in twelve pickup settings, or a dry recording of your own.
 
 Captures, IRs and templates are saved in Documents, TheUmbrella. The first NAM capture needs NAM's test signal, a 27 MB
@@ -30,6 +32,12 @@ download. Capture only plugins whose license allows it.
 
 Every push builds them: open the newest run under **Actions** and take `TheUmbrella-Windows`, `TheUmbrella-Linux` or
 `TheUmbrella-Mac`. They aren't signed yet, so Windows and macOS warn about an unknown maker.
+
+**TheUmbrella Trainer** is a separate, larger download under **Releases**, for Windows:
+
+* `TheUmbrellaTrainer-Windows-NVIDIA-Setup.exe` with all its `.bin` files in the same folder, for a computer with an NVIDIA
+  card (Maxwell, the GTX 900 series, or newer). It uses the processor where the card can't be used.
+* `TheUmbrellaTrainer-Windows-Setup.exe` for any other computer.
 
 ## Build
 
