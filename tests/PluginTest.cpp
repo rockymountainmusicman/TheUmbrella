@@ -276,7 +276,8 @@ static void routing()
         const double off = unlike (rate < 48000 ? loop441 : loop, y);
         check (off < 1e-3, "and it is the loop's IR: " + juce::String (off, 6));
         if (! playing) continue;
-        d.slow = true; press (v, "Check"); runFor (400);
+        d.loudest = 0; d.slow = true; press (v, "Check");
+        for (int i = 0; i < 400 && d.loudest.load() == 0.0f; ++i) runFor (50);   // in the middle: once it can be heard, however slow the computer
         d.jump = true; d.slow = false;
         check (waitFor (v, "Check", 20), "a song that jumps in the middle spoils the take, and it says so");
         picture (v, "3 jumped");

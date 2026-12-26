@@ -17,6 +17,10 @@ Captures amps, pedals, cabinets, rooms and plugin chains, as NAMs (Neural Amp Mo
   between the mics as you like.
 * **Trim overlap:** where lined-up mics say the same thing they pile up. It finds those frequencies and brings them down in
   the blend, with a switch to compare by ear.
+* **Blend finished captures:** pick two to eight .nam files, or IRs, of the same gear (From a DAW, then Blend NAMs or IRs). They
+  meet on the X-ray, lined up and equally loud, with a level for each, and it tells you when two are the same. IRs become one
+  IR on the spot. NAMs become one new capture to train, which loads anywhere a .nam does. Blend your own, or ones whose
+  license allows it.
 * **Edit** a capture before you train it: a four-band EQ with low and high cuts, a compressor and a normalizer. The edit is
   a new capture, and the original stays as it is.
 * **NAMs** are trained on your own computer with TheUmbrella Trainer, without the internet, or on Google's free computers with
